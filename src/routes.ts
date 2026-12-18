@@ -1,6 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 
 import { membersRouter } from "./members";
+import { worklistRouter } from "./worklist";
 
 export const api = Router();
 
@@ -17,8 +18,8 @@ const notImplemented = (_req: Request, res: Response) => res.status(501).json({ 
 // Search/filter: ?careManager=&riskLevel=&page=&limit=
 api.use("/members", membersRouter);
 
-// Prioritised worklist for one care manager.
-api.get("/care-managers/:name/worklist", notImplemented);
+// Prioritised worklist: ?careManager=&page=&limit=
+api.use("/worklist", worklistRouter);
 
 // Save an outreach outcome. Body: { memberKey, outcome, contactedAt, idempotencyKey }
 api.post("/outcomes", notImplemented);

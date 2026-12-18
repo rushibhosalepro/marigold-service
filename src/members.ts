@@ -1,32 +1,20 @@
 import { Router } from "express";
 import { prisma } from "./db";
 import type { Prisma } from "./generated/prisma/client";
+import { memberKeyParamSchema, membersQuerySchema, validationError } from "./schemas";
 
 export const membersRouter = Router();
 
-const RISK_IN: Record<string, "Low" | "Moderate" | "High" | "Very_High"> = {
-  Low: "Low",
-  Moderate: "Moderate",
-  High: "High",
-  "Very High": "Very_High",
-  Very_High: "Very_High",
-};
-const CONSENT = ["granted", "revoked", "unknown"] as const;
-const ENROLLMENT = ["active", "pending", "deceased"] as const;
-
-const MAX_LIMIT = 100;
-
-function intParam(value: unknown, fallback: number): number | null {
-  if (value === undefined) return fallback;
-  if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
-  return Number(value);
-}
+const displayRisk = <T extends string | null>(r: T) => (r === "Very_High" ? "Very High" : r);
 
 // GET /members/:memberKey
 membersRouter.get("/:memberKey", async (req, res, next) => {
   try {
+    const params = memberKeyParamSchema.safeParse(req.params);
+    if (!params.success) return res.status(400).json(validationError(params.error));
+
     const member = await prisma.member.findUnique({
-      where: { tenantId_memberKey: { tenantId: res.locals.tenantId, memberKey: req.params.memberKey } },
+      where: { tenantId_memberKey: { tenantId: res.locals.tenantId, memberKey: params.data.memberKey } },
       include: {
         claims: {
           orderBy: { serviceDate: "desc" },
@@ -42,7 +30,7 @@ membersRouter.get("/:memberKey", async (req, res, next) => {
     if (!member) return res.status(404).json({ error: "member not found" });
 
     const { tenantId: _tenantId, riskLevel, ...rest } = member;
-    res.json({ data: { ...rest, riskLevel: riskLevel === "Very_High" ? "Very High" : riskLevel } });
+    res.json({ data: { ...rest, riskLevel: displayRisk(riskLevel) } });
   } catch (e) {
     next(e);
   }
@@ -51,34 +39,17 @@ membersRouter.get("/:memberKey", async (req, res, next) => {
 // GET /members?careManager=&riskLevel=&consent=&enrollmentStatus=&page=&limit=
 membersRouter.get("/", async (req, res, next) => {
   try {
-    const q = req.query;
-    const page = intParam(q.page, 1);
-    const limit = intParam(q.limit, 20);
-    if (page === null || page < 1) return res.status(400).json({ error: "page must be an integer >= 1" });
-    if (limit === null || limit < 1 || limit > MAX_LIMIT)
-      return res.status(400).json({ error: `limit must be an integer between 1 and ${MAX_LIMIT}` });
+    const parsed = membersQuerySchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json(validationError(parsed.error));
+    const { page, limit, careManager, riskLevel, consent, enrollmentStatus } = parsed.data;
 
-    const where: Prisma.MemberWhereInput = { tenantId: res.locals.tenantId };
-
-    if (q.careManager !== undefined) {
-      if (typeof q.careManager !== "string" || !q.careManager.trim())
-        return res.status(400).json({ error: "careManager must be a non-empty string" });
-      where.careManager = q.careManager.trim();
-    }
-    if (q.riskLevel !== undefined) {
-      const risk = typeof q.riskLevel === "string" ? RISK_IN[q.riskLevel] : undefined;
-      if (!risk) return res.status(400).json({ error: "riskLevel must be Low, Moderate, High or Very High" });
-      where.riskLevel = risk;
-    }
-    if (q.consent !== undefined) {
-      if (!CONSENT.includes(q.consent as any)) return res.status(400).json({ error: "invalid consent" });
-      where.consent = q.consent as (typeof CONSENT)[number];
-    }
-    if (q.enrollmentStatus !== undefined) {
-      if (!ENROLLMENT.includes(q.enrollmentStatus as any))
-        return res.status(400).json({ error: "invalid enrollmentStatus" });
-      where.enrollmentStatus = q.enrollmentStatus as (typeof ENROLLMENT)[number];
-    }
+    const where: Prisma.MemberWhereInput = {
+      tenantId: res.locals.tenantId,
+      ...(careManager && { careManager }),
+      ...(riskLevel && { riskLevel }),
+      ...(consent && { consent }),
+      ...(enrollmentStatus && { enrollmentStatus }),
+    };
 
     const [total, rows] = await prisma.$transaction([
       prisma.member.count({ where }),
@@ -102,10 +73,7 @@ membersRouter.get("/", async (req, res, next) => {
     ]);
 
     res.json({
-      data: rows.map((m) => ({
-        ...m,
-        riskLevel: m.riskLevel === "Very_High" ? "Very High" : m.riskLevel,
-      })),
+      data: rows.map((m) => ({ ...m, riskLevel: displayRisk(m.riskLevel) })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (e) {
