@@ -2,7 +2,7 @@
 
 Backend service that ingests member and claims exports, merges them into one golden record per member, and serves lookup, search, a prioritised care-manager worklist and outreach outcomes.
 
-Stack: Bun, Express 5, Prisma 7, PostgreSQL (Supabase), Zod.
+Stack: Bun, Express 5, Prisma 7, PostgreSQL, Zod.
 
 Deployed base URL: https://marigold-service-production.up.railway.app/ (Railway, with Railway Postgres)
 
@@ -17,7 +17,7 @@ bun run generate            # builds the Prisma client (src/generated is not com
 bun run migrate:deploy      # creates the tables
 bun run seed                # loads data/*.json (same as POST /v1/ingest)
 bun run dev                 # http://localhost:3000
-bun test                    # merge unit tests
+bun test                    # merge and priority unit tests
 ```
 
 Environment variables:
@@ -177,7 +177,7 @@ Rejected records are counted in `IngestRun.rejected` and logged by reason only, 
 - `/metrics`, the audit trail and the consent-aware CSV export (stretch items).
 - An HTML admin page. `/v1/admin/status` returns JSON.
 - Claim identity uses member, code and service date, so two genuinely different claims that match on all three would merge into one. A source claim ID would fix that.
-- Integration tests against a database. The merge logic has unit tests.
+- Integration tests against a database. The merge and priority logic have unit tests.
 
 ## Architecture note: scaling to 5M records per tenant
 
