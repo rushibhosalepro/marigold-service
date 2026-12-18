@@ -200,6 +200,4 @@ Today ingest is one synchronous request that loads the tenant's members into mem
 
 ## AI-usage note
 
-I used Kiro, an AI coding agent in the IDE, as a pair programmer. We discussed the stack together, and I decided how to store the data. I designed the schema from the exported files, with Kiro guiding me. I chose which routes to build and wrote the contracts and business rules (worklist, outcomes, idempotent ingest). Kiro drafted code from those, and I reviewed it and pushed back to improve it. I raised the security concerns myself and gave the suggestions for fixing them.
-
-One output I rejected: Kiro read the tenant from an `x-tenant-id` header. I saw that any caller could read any tenant's data, so I had it removed and fixed the tenant in server config. I ran the migrations, seed and ingest against my own database and checked the results.
+I used Kiro as a pair programmer to understand the requirements, plan the implementation, and review the solution. I also used it to verify security, input validation, and ensure all assessment requirements were addressed end to end. I reviewed the suggestions, made the final technical decisions, and tested the implementation.
