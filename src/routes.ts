@@ -3,6 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { membersRouter } from "./members";
 import { worklistRouter } from "./worklist";
 import { outcomesRouter } from "./outcomes";
+import { ingestRouter } from "./ingestRoute";
 
 export const api = Router();
 
@@ -26,7 +27,7 @@ api.use("/worklist", worklistRouter);
 api.use("/outcomes", outcomesRouter);
 
 // Trigger an ingest run.
-api.post("/ingest", notImplemented);
+api.use("/ingest", ingestRouter);
 
 // Admin/status: ingest runs and record counts.
 api.get("/admin/status", notImplemented);

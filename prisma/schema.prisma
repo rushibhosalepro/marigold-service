@@ -134,7 +134,9 @@ model IngestRun {
   membersRead  Int          @default(0)
   membersNew   Int          @default(0)
   membersUpdated Int        @default(0)
+  membersUnchanged Int      @default(0)
   claimsRead   Int          @default(0)
+  claimsNew    Int          @default(0)
   rejected     Int          @default(0)
   error        String?
 

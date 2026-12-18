@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "IngestRun" ADD COLUMN     "claimsNew" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "membersUnchanged" INTEGER NOT NULL DEFAULT 0;
