@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 
 import { membersRouter } from "./members";
 import { worklistRouter } from "./worklist";
+import { outcomesRouter } from "./outcomes";
 
 export const api = Router();
 
@@ -22,7 +23,7 @@ api.use("/members", membersRouter);
 api.use("/worklist", worklistRouter);
 
 // Save an outreach outcome. Body: { memberKey, outcome, contactedAt, idempotencyKey }
-api.post("/outcomes", notImplemented);
+api.use("/outcomes", outcomesRouter);
 
 // Trigger an ingest run.
 api.post("/ingest", notImplemented);
