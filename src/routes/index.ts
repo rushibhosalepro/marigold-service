@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { config } from "../config";
+import { adminRouter } from "./admin.routes";
 import { ingestRouter } from "./ingest.routes";
 import { membersRouter } from "./members.routes";
 import { outcomesRouter } from "./outcomes.routes";
@@ -18,5 +19,4 @@ api.use("/worklist", worklistRouter);
 api.use("/outcomes", outcomesRouter);
 api.use("/ingest", ingestRouter);
 
-// Admin/status: ingest runs and record counts.
-api.get("/admin/status", (_req, res) => res.status(501).json({ error: "not implemented" }));
+api.use("/admin", adminRouter);
