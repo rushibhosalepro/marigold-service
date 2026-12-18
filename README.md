@@ -38,6 +38,7 @@ All `/v1` routes use the tenant from `TENANT_ID`. There is no auth yet.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness. Does not touch the database. |
+| GET | `/metrics` | Prometheus text metrics: request counts and durations by route pattern, ingest runs and records. No member data. |
 | GET | `/ready` | Readiness. Runs `SELECT 1`, returns 503 if the database is down. |
 | GET | `/v1/members` | List and filter. Query: `careManager`, `riskLevel`, `consent`, `enrollmentStatus`, `page`, `limit` (max 100). |
 | GET | `/v1/members/:memberKey` | One golden record with claims and recent outcomes. 404 if unknown. |
@@ -180,7 +181,7 @@ Rejected records are counted in `IngestRun.rejected` and logged by reason only, 
 - Auth and per-tenant API keys. The tenant comes from config.
 - Ingest by upload or from a queue. Ingest is one synchronous request over local files.
 - Dead-letter storage for rejected records (only counted).
-- `/metrics`, the audit trail and the consent-aware CSV export (stretch items).
+- The audit trail and the consent-aware CSV export (stretch items).
 - An HTML admin page. `/v1/admin/status` returns JSON.
 - Claim identity uses member, code and service date, so two genuinely different claims that match on all three would merge into one. A source claim ID would fix that.
 

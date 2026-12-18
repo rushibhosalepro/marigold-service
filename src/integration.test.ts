@@ -177,6 +177,19 @@ describe("POST /v1/outcomes", () => {
   }, 30_000);
 });
 
+describe("GET /metrics", () => {
+  test("exposes counters using route patterns only", async () => {
+    await fetch(`${base}/v1/members/T-A`);
+    const res = await fetch(`${base}/metrics`);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("# TYPE http_requests_total counter");
+    expect(text).toContain('route="/v1/members/:memberKey"');
+    expect(text).toContain('ingest_runs_total{status="succeeded"}');
+    expect(text).not.toContain("T-A");
+  }, 30_000);
+});
+
 describe("GET /v1/worklist", () => {
   test("lists only granted, active members with open gaps", async () => {
     const res = await fetch(`${base}/v1/worklist?careManager=Test%20CM`);

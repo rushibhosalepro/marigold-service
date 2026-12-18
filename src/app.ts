@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
 import { prisma } from "./db";
 import { logger } from "./logger";
+import { observeRequest, renderMetrics } from "./metrics";
 import { api } from "./routes";
 
 export const app = express();
@@ -14,15 +15,23 @@ app.use((req, res, next) => {
   const requestId = crypto.randomUUID();
   res.setHeader("x-request-id", requestId);
   res.on("finish", () => {
+    const route = req.route ? `${req.baseUrl}${req.route.path}` : "unmatched";
+    const ms = performance.now() - start;
+    observeRequest(req.method, route, res.statusCode, ms / 1000);
     logger.info("request", {
       requestId,
       method: req.method,
-      route: req.route ? `${req.baseUrl}${req.route.path}` : "unmatched",
+      route,
       status: res.statusCode,
-      durationMs: Math.round(performance.now() - start),
+      durationMs: Math.round(ms),
     });
   });
   next();
+});
+
+// Prometheus metrics.
+app.get("/metrics", (_req, res) => {
+  res.type("text/plain; version=0.0.4").send(renderMetrics());
 });
 
 // Liveness: the process is up. Does not touch the database.

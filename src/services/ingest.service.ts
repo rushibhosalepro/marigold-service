@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../db";
 import { logger } from "../logger";
+import { observeIngest } from "../metrics";
 import {
   CLOSING_NOTE,
   isUnchanged,
@@ -232,9 +233,11 @@ export async function ingestDirectory(tenantId: string, dir: string, tenantName 
       where: { id: run.id },
       data: { status: "succeeded", finishedAt: new Date(), ...result },
     });
+    observeIngest("succeeded", result);
     logger.info("ingest finished", { runId: run.id, ...result, rejectReasons });
     return { runId: run.id, ...result };
   } catch (e) {
+    observeIngest("failed");
     await prisma.ingestRun.update({
       where: { id: run.id },
       data: { status: "failed", finishedAt: new Date(), error: e instanceof Error ? e.message : "unknown error" },
