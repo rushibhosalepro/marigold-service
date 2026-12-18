@@ -5,6 +5,10 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
+    "generate": "prisma generate --config prisma7.config.ts",
+    "migrate": "prisma migrate dev --config prisma7.config.ts",
+    "migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",
+    "seed": "bun src/seed.ts",
     "dev": "bun run --watch src/index.ts"
   },
   "devDependencies": {
