@@ -1,0 +1,10 @@
+node_modules
+src/generated
+.git
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.windsurf
+*.log

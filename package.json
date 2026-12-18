@@ -8,6 +8,7 @@
     "generate": "prisma generate --config prisma7.config.ts",
     "migrate": "prisma migrate dev --config prisma7.config.ts",
     "migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",
+    "start": "bun src/index.ts",
     "seed": "bun src/scripts/seed.ts",
     "dev": "bun run --watch src/index.ts"
   },
