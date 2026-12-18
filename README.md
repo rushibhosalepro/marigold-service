@@ -17,7 +17,7 @@ bun run generate            # builds the Prisma client (src/generated is not com
 bun run migrate:deploy      # creates the tables
 bun run seed                # loads data/*.json (same as POST /v1/ingest)
 bun run dev                 # http://localhost:3000
-bun test                    # merge and priority unit tests
+bun test                    # unit tests, plus integration tests that use DATABASE_URL under throwaway tenants
 ```
 
 Environment variables:
@@ -144,6 +144,12 @@ Ingesting again leaves `EED` closed. If the member gets an outcome saved through
 
 Worklist rules: `consent = granted`, `enrollmentStatus = active`, at least one open gap, matching care manager. Order: risk (Very High, High, Moderate, Low; missing last), then more open gaps, then never-contacted, then oldest contact, then `memberKey`.
 
+## Logging and errors
+
+Logs are one JSON object per line (`time`, `level`, `msg` plus fields). The request log records the method, the route pattern (for example `/v1/members/:memberKey`), the status, the duration and a request ID, which is also returned in the `x-request-id` header. Real paths and query strings are never logged, so member keys, names and care manager names do not reach the logs. Ingest logs only counts and reject reasons.
+
+Unhandled errors return `{ "error": "internal server error" }` with status 500. Only the error class and code are logged, because database error messages can contain row values. Unknown routes return 404 and a malformed JSON body returns 400.
+
 ## Assumptions
 
 - One tenant (`marigold`) per running instance. `tenantId` is part of every key, so more tenants can share the tables, but the tenant is fixed by config for now and never read from the request.
@@ -177,7 +183,6 @@ Rejected records are counted in `IngestRun.rejected` and logged by reason only, 
 - `/metrics`, the audit trail and the consent-aware CSV export (stretch items).
 - An HTML admin page. `/v1/admin/status` returns JSON.
 - Claim identity uses member, code and service date, so two genuinely different claims that match on all three would merge into one. A source claim ID would fix that.
-- Integration tests against a database. The merge and priority logic have unit tests.
 
 ## Architecture note: scaling to 5M records per tenant
 

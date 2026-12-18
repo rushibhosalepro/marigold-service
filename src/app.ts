@@ -1,10 +1,29 @@
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import { prisma } from "./db";
+import { logger } from "./logger";
 import { api } from "./routes";
 
 export const app = express();
 
 app.use(express.json());
+
+// Request log. It records the route pattern (for example /v1/members/:memberKey),
+// never the real path or query string, so no member identifiers reach the logs.
+app.use((req, res, next) => {
+  const start = performance.now();
+  const requestId = crypto.randomUUID();
+  res.setHeader("x-request-id", requestId);
+  res.on("finish", () => {
+    logger.info("request", {
+      requestId,
+      method: req.method,
+      route: req.route ? `${req.baseUrl}${req.route.path}` : "unmatched",
+      status: res.statusCode,
+      durationMs: Math.round(performance.now() - start),
+    });
+  });
+  next();
+});
 
 // Liveness: the process is up. Does not touch the database.
 app.get("/health", (_req, res) => {
@@ -22,3 +41,20 @@ app.get("/ready", async (_req, res) => {
 });
 
 app.use("/v1", api);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "not found" });
+});
+
+const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "invalid JSON body" });
+  // Log the error class and code only. Messages from the database can contain row values.
+  logger.error("unhandled error", {
+    errorName: err?.name ?? "Error",
+    errorCode: err?.code,
+    method: req.method,
+    route: req.route ? `${req.baseUrl}${req.route.path}` : "unmatched",
+  });
+  res.status(500).json({ error: "internal server error" });
+};
+app.use(errorHandler);
