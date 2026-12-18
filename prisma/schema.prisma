@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -12,11 +7,136 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Consent {
+  granted
+  revoked
+  unknown
+}
 
-model user {
-  id  String @id @default(uuid())
-  email String @unique
-  password String
+enum EnrollmentStatus {
+  active
+  pending
+  deceased
+}
+
+enum RiskLevel {
+  Low
+  Moderate
+  High
+  Very_High @map("Very High")
+}
+
+enum ContactOutcome {
+  reached
+  voicemail
+  no_answer
+  wrong_number
+}
+
+enum IngestStatus {
+  running
+  succeeded
+  failed
+}
+
+model Tenant {
+  id        String   @id
+  name      String
+  createdAt DateTime @default(now())
+  members    Member[]
+  claims     Claim[]
+  outcomes   Outcome[]
+  ingestRuns IngestRun[]
+}
+
+// Golden record: one row per (tenant, member_key).
+model Member {
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  memberKey         String
+  firstName         String
+  lastName          String
+  sex               String?
+  birthYear         Int?
+  preferredLanguage String?
+  phone             String?
+  careManager       String?
+  riskLevel         RiskLevel?
+  consent           Consent          @default(unknown)
+  enrollmentStatus  EnrollmentStatus
+
+  // Gaps as exported at snapshotDate.
+  sourceGaps   String[]
+  // Golden value: sourceGaps minus gaps closed by claims. Recomputed on every ingest.
+  openGaps     String[]
+  snapshotDate DateTime @db.Date
+
+  // Latest contact, in UTC: max of the export value and any outcome saved here.
+  lastContactAt      DateTime?
+  lastContactOutcome ContactOutcome?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  claims   Claim[]
+  outcomes Outcome[]
+
+  @@id([tenantId, memberKey])
+  @@index([tenantId, careManager])
+  @@index([tenantId, careManager, riskLevel])
+}
+
+// Natural key makes re-ingest an upsert, so counts never change.
+model Claim {
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  memberKey    String
+  code         String
+  serviceDate  DateTime @db.Date
+  receivedDate DateTime @db.Date
+  note         String // closes_gap | informational
+
+  member Member @relation(fields: [tenantId, memberKey], references: [tenantId, memberKey])
+
+  @@id([tenantId, memberKey, code, serviceDate])
+  @@index([tenantId, code])
+}
+
+// Outcomes written by POST /outcomes. Never overwritten by ingest.
+model Outcome {
+  id       String @id @default(uuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  memberKey      String
+  outcome        ContactOutcome
+  contactedAt    DateTime
+  recordedBy     String?
+  // Client-supplied key so a retried POST does not create a duplicate.
+  idempotencyKey String
+  createdAt      DateTime @default(now())
+
+  member Member @relation(fields: [tenantId, memberKey], references: [tenantId, memberKey])
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, memberKey, contactedAt])
+}
+
+model IngestRun {
+  id       String @id @default(uuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  status       IngestStatus @default(running)
+  startedAt    DateTime     @default(now())
+  finishedAt   DateTime?
+  membersRead  Int          @default(0)
+  membersNew   Int          @default(0)
+  membersUpdated Int        @default(0)
+  claimsRead   Int          @default(0)
+  rejected     Int          @default(0)
+  error        String?
+
+  @@index([tenantId, startedAt])
 }
