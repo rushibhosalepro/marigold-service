@@ -1,4 +1,4 @@
-import type { Consent, ContactOutcome, EnrollmentStatus, RiskLevel } from "./generated/prisma/client";
+import type { Consent, ContactOutcome, EnrollmentStatus, RiskLevel } from "../generated/prisma/client";
 
 // Pure merge logic. No I/O, so it can be unit tested.
 

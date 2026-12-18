@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { prisma } from "./db";
-import type { Prisma } from "./generated/prisma/client";
-import { memberKeyParamSchema, membersQuerySchema, validationError } from "./schemas";
+import { prisma } from "../db";
+import type { Prisma } from "../generated/prisma/client";
+import { validationError } from "../schemas/common";
+import { memberKeyParamSchema, membersQuerySchema } from "../schemas/members.schemas";
 
 export const membersRouter = Router();
 

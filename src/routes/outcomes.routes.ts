@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { prisma } from "./db";
-import { outcomeBodySchema, validationError } from "./schemas";
+import { prisma } from "../db";
+import { validationError } from "../schemas/common";
+import { outcomeBodySchema } from "../schemas/outcomes.schemas";
 
 export const outcomesRouter = Router();
 

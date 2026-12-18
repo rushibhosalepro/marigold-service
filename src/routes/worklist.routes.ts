@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { prisma } from "./db";
-import { prioritizeMembers, priorityReason } from "./priority";
-import { validationError, worklistQuerySchema } from "./schemas";
+import { prisma } from "../db";
+import { validationError } from "../schemas/common";
+import { prioritizeMembers, priorityReason } from "../services/priority";
+import { worklistQuerySchema } from "../schemas/worklist.schemas";
 
 export const worklistRouter = Router();
 

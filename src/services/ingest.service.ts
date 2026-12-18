@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { prisma } from "./db";
+import { prisma } from "../db";
 import {
   CLOSING_NOTE,
   isUnchanged,
