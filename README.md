@@ -42,7 +42,8 @@ All `/v1` routes use the tenant from `TENANT_ID`. There is no auth yet.
 | GET | `/ready` | Readiness. Runs `SELECT 1`, returns 503 if the database is down. |
 | GET | `/v1/members` | List and filter. Query: `careManager`, `riskLevel`, `consent`, `enrollmentStatus`, `page`, `limit` (max 100). |
 | GET | `/v1/members/:memberKey` | One golden record with claims and recent outcomes. 404 if unknown. |
-| GET | `/v1/worklist` | Prioritised worklist. Query: `careManager` (required), `page`, `limit`. |
+| GET | `/v1/worklist` | Prioritised worklist for a care manager. |
+| GET | `/v1/worklist/todays-20` | Today's top 20 members to call. Within 30 days of year end, gap count outranks risk. |
 | POST | `/v1/outcomes` | Save an outreach outcome. Idempotent on `idempotencyKey`. |
 | POST | `/v1/ingest` | Merge the files in `DATA_DIR`. Safe to repeat. 409 if a run is in progress. |
 | GET | `/v1/admin/status` | Record counts and the last 10 ingest runs. |
@@ -62,6 +63,9 @@ curl "http://localhost:3000/v1/members/SYN-M-197810"
 
 # Worklist
 curl "http://localhost:3000/v1/worklist?careManager=Chandra%20P.&page=1&limit=20"
+
+# Today's 20
+curl "http://localhost:3000/v1/worklist/todays-20?careManager=Chandra%20P."
 
 # Ingest (run it as often as you like, counts do not change)
 curl -X POST "http://localhost:3000/v1/ingest"
